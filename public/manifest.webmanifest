@@ -4,6 +4,7 @@
   "description": "Turn guide, life counter and keyword glossary for two-player Commander.",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",
   "background_color": "#17201d",
   "theme_color": "#17201d",

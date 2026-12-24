@@ -5,8 +5,9 @@ import { Glossary } from './Glossary.tsx'
 import { CardList, RulesText } from './RulesText.tsx'
 import { Sheet } from './Sheet.tsx'
 import { accent, deckById } from './decks.ts'
+import { canFullscreen, enterFullscreen, exitFullscreen, useIsFullscreen } from './fullscreen.ts'
 
-type Open = { sheet: 'glossary' | 'commander' | 'end'; seat: Seat } | null
+type Open = { sheet: 'glossary' | 'commander' | 'menu'; seat: Seat } | null
 
 export function Table({ session, dispatch, onEnd }: { session: Session; dispatch: Dispatch<Action>; onEnd: () => void }) {
   const { game } = session
@@ -14,25 +15,44 @@ export function Table({ session, dispatch, onEnd }: { session: Session; dispatch
   const deckIds = useMemo(() => [game.players[0].deckId, game.players[1].deckId], [game.players[0].deckId, game.players[1].deckId])
   const close = () => setOpen(null)
   useWakeLock()
+  useLockedPage()
 
   return (
     <main className="table">
       <LifePanel game={game} seat={1} dispatch={dispatch} onOpen={(sheet) => setOpen({ sheet, seat: 1 })} />
-      <Stage game={game} canUndo={session.history.length > 0} dispatch={dispatch} onEnd={() => setOpen({ sheet: 'end', seat: actingSeat(game) })} />
+      <Stage game={game} canUndo={session.history.length > 0} dispatch={dispatch} onMenu={() => setOpen({ sheet: 'menu', seat: actingSeat(game) })} />
       <LifePanel game={game} seat={0} dispatch={dispatch} onOpen={(sheet) => setOpen({ sheet, seat: 0 })} />
 
       {open?.sheet === 'glossary' && <Glossary deckIds={deckIds} flipped={open.seat === 1} onClose={close} />}
       {open?.sheet === 'commander' && <CommanderSheet game={game} seat={open.seat} dispatch={dispatch} onClose={close} />}
-      {open?.sheet === 'end' && (
-        <Sheet title="End this game?" flipped={open.seat === 1} onClose={close}>
-          <p>Life totals and turns will be cleared.</p>
-          <div className="sheet-actions">
-            <button type="button" className="primary" onClick={onEnd}>End game</button>
-            <button type="button" onClick={close}>Keep playing</button>
-          </div>
-        </Sheet>
-      )}
+      {open?.sheet === 'menu' && <MenuSheet flipped={open.seat === 1} onEnd={onEnd} onClose={close} />}
     </main>
+  )
+}
+
+function MenuSheet({ flipped, onEnd, onClose }: { flipped: boolean; onEnd: () => void; onClose: () => void }) {
+  const [ending, setEnding] = useState(false)
+  const full = useIsFullscreen()
+  if (ending) {
+    return (
+      <Sheet key="end" title="End this game?" flipped={flipped} onClose={onClose}>
+        <p>Life totals and turns will be cleared.</p>
+        <div className="sheet-actions">
+          <button type="button" className="primary" onClick={onEnd}>End game</button>
+          <button type="button" onClick={onClose}>Keep playing</button>
+        </div>
+      </Sheet>
+    )
+  }
+  return (
+    <Sheet key="menu" title="Menu" flipped={flipped} onClose={onClose}>
+      <div className="menu">
+        {(full || canFullscreen()) && (
+          <button type="button" onClick={() => { if (full) exitFullscreen(); else enterFullscreen(); onClose() }}>{full ? 'Leave full screen' : 'Full screen'}</button>
+        )}
+        <button type="button" onClick={() => setEnding(true)}>End this game</button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -106,7 +126,7 @@ function CommanderSheet({ game, seat, dispatch, onClose }: { game: Game; seat: S
   )
 }
 
-function Stage({ game, canUndo, dispatch, onEnd }: { game: Game; canUndo: boolean; dispatch: Dispatch<Action>; onEnd: () => void }) {
+function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boolean; dispatch: Dispatch<Action>; onMenu: () => void }) {
   const seat = actingSeat(game)
   const acting = game.players[seat]
   const active = game.players[game.active]
@@ -124,7 +144,7 @@ function Stage({ game, canUndo, dispatch, onEnd }: { game: Game; canUndo: boolea
       <header>
         <h1>{seat === game.active ? `${active.name}’s turn ${ownTurn(game)}` : `${acting.name}, choose blocks`}</h1>
         <button type="button" className="quiet" disabled={!canUndo} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
-        <button type="button" className="quiet" onClick={onEnd}>End</button>
+        <button type="button" className="quiet" onClick={onMenu}>Menu</button>
       </header>
       {loser && (
         <p className="result" role="status">
@@ -163,6 +183,15 @@ function Stage({ game, canUndo, dispatch, onEnd }: { game: Game; canUndo: boolea
       </footer>
     </section>
   )
+}
+
+/** Stops the page behind the game from scrolling, which would slide the browser's bar in and out. */
+function useLockedPage() {
+  useLayoutEffect(() => {
+    scrollTo(0, 0)
+    document.documentElement.classList.add('locked')
+    return () => document.documentElement.classList.remove('locked')
+  }, [])
 }
 
 /** Keeps the screen on during a game. Needs HTTPS. */

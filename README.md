@@ -14,6 +14,10 @@ It's a static site with no server or accounts. The game is saved on the phone, s
 a reload or a lost connection doesn't lose it. After the first visit it works
 offline. Offline use and keeping the screen on both need HTTPS.
 
+For the best fit, add it to the home screen: it then opens without the browser's bars.
+In a browser tab, a game goes full screen by itself where the phone allows it (not on
+iPhones). **Menu** turns that on and off.
+
 ## Developing
 
 ```
