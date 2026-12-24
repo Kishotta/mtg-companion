@@ -9,6 +9,8 @@ export interface SavedSetup {
   names: [string, string]
   decks: [string, string]
   life: number
+  /** Who uses the short turn guide. */
+  short?: [boolean, boolean]
 }
 
 function read<T>(key: string, valid: (value: T) => boolean): T | null {

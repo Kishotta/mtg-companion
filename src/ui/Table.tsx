@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch } from 'react'
 import { actingSeat, commanderTax, LETHAL_COMMANDER_DAMAGE, lossReason, other, ownTurn, type Action, type Game, type Seat, type Session } from '../game/game.ts'
-import { guide, stepIndex, steps, watchFor } from '../game/steps.ts'
-import { findTerm } from '../data/glossary.ts'
-import { Glossary, TermBody } from './Glossary.tsx'
-import { CardBody, LinkedText, RulesText } from './RulesText.tsx'
+import { guide, shortGuide, steps, stopIndex, stopsFor, watchFor } from '../game/steps.ts'
+import { loadSetup, saveSetup } from '../game/storage.ts'
+import { DeckGuide, ReadACard } from './DeckGuide.tsx'
+import { useExplain } from './Explain.tsx'
+import { Glossary } from './Glossary.tsx'
+import { LinkedText, RulesText } from './RulesText.tsx'
 import { Sheet } from './Sheet.tsx'
 import { PanelArt } from './CardImage.tsx'
 import { accent, deckById } from './decks.ts'
 import { canFullscreen, enterFullscreen, exitFullscreen, useIsFullscreen } from './fullscreen.ts'
 
-type Open = { sheet: 'glossary' | 'commander' | 'menu'; seat: Seat } | null
+type Open = { sheet: 'glossary' | 'commander' | 'menu' | 'reading'; seat: Seat } | { sheet: 'guide'; seat: Seat; deckId: string } | null
 
 export function Table({ session, dispatch, onEnd }: { session: Session; dispatch: Dispatch<Action>; onEnd: () => void }) {
   const { game } = session
@@ -27,12 +29,22 @@ export function Table({ session, dispatch, onEnd }: { session: Session; dispatch
 
       {open?.sheet === 'glossary' && <Glossary deckIds={deckIds} flipped={open.seat === 1} onClose={close} />}
       {open?.sheet === 'commander' && <CommanderSheet game={game} seat={open.seat} dispatch={dispatch} onClose={close} />}
-      {open?.sheet === 'menu' && <MenuSheet deckIds={deckIds} flipped={open.seat === 1} onEnd={onEnd} onClose={close} />}
+      {open?.sheet === 'menu' && <MenuSheet game={game} seat={open.seat} dispatch={dispatch} onOpen={setOpen} onEnd={onEnd} onClose={close} />}
+      {open?.sheet === 'guide' && <DeckGuide deckId={open.deckId} flipped={open.seat === 1} onClose={close} />}
+      {open?.sheet === 'reading' && <ReadACard deckId={game.players[open.seat].deckId} flipped={open.seat === 1} onClose={close} />}
     </main>
   )
 }
 
-function MenuSheet({ deckIds, flipped, onEnd, onClose }: { deckIds: string[]; flipped: boolean; onEnd: () => void; onClose: () => void }) {
+function MenuSheet({ game, seat, dispatch, onOpen, onEnd, onClose }: { game: Game; seat: Seat; dispatch: Dispatch<Action>; onOpen: (open: Open) => void; onEnd: () => void; onClose: () => void }) {
+  const flipped = seat === 1
+  const deckIds = game.players.map((p) => p.deckId)
+  const setShort = (who: Seat, on: boolean) => {
+    dispatch({ type: 'short', seat: who, on })
+    // Remember it for the next game too.
+    const setup = loadSetup()
+    if (setup) saveSetup({ ...setup, short: [0, 1].map((s) => (s === who ? on : !!game.players[s as Seat].short)) as [boolean, boolean] })
+  }
   const [ending, setEnding] = useState(false)
   const full = useIsFullscreen()
   if (ending) {
@@ -49,6 +61,19 @@ function MenuSheet({ deckIds, flipped, onEnd, onClose }: { deckIds: string[]; fl
   return (
     <Sheet key="menu" title="Menu" flipped={flipped} onClose={onClose}>
       <div className="menu">
+        {([seat, other(seat)] as const).map((who) => (
+          <div key={who} className="menu-row" role="group" aria-label={`Turn guide for ${game.players[who].name}`} style={accent(game.players[who].deckId)}>
+            <span>{game.players[who].name}’s turn guide</span>
+            <span className="chips">
+              <button type="button" aria-pressed={!game.players[who].short} onClick={() => setShort(who, false)}>Full</button>
+              <button type="button" aria-pressed={!!game.players[who].short} onClick={() => setShort(who, true)}>Short</button>
+            </span>
+          </div>
+        ))}
+        {([seat, other(seat)] as const).map((who) => (
+          <button key={who} type="button" onClick={() => onOpen({ sheet: 'guide', seat, deckId: game.players[who].deckId })}>Guide to {deckById(game.players[who].deckId).name}</button>
+        ))}
+        <button type="button" onClick={() => onOpen({ sheet: 'reading', seat })}>How to read a card</button>
         {(full || canFullscreen()) && (
           <button type="button" onClick={() => { if (full) exitFullscreen(); else enterFullscreen(); onClose() }}>{full ? 'Leave full screen' : 'Full screen'}</button>
         )}
@@ -61,7 +86,8 @@ function MenuSheet({ deckIds, flipped, onEnd, onClose }: { deckIds: string[]; fl
 
 function LifePanel({ game, seat, dispatch, onOpen }: { game: Game; seat: Seat; dispatch: Dispatch<Action>; onOpen: (sheet: 'glossary' | 'commander') => void }) {
   const player = game.players[seat]
-  const progress = game.active === seat ? stepIndex(game.step) + 1 : 0
+  const stops = stopsFor(game).length
+  const progress = game.active === seat ? stopIndex(game) + 1 : 0
   const [recent, setRecent] = useState(0)
   useEffect(() => {
     if (recent === 0) return
@@ -84,8 +110,8 @@ function LifePanel({ game, seat, dispatch, onOpen }: { game: Game; seat: Seat; d
       <PanelArt key={player.deckId} deckId={player.deckId} />
       <div
         className="turn-progress"
-        style={{ '--done': `${(progress / steps.length) * 100}%` } as CSSProperties}
-        {...(game.active === seat && { role: 'progressbar', 'aria-label': 'Turn progress', 'aria-valuemin': 0, 'aria-valuemax': steps.length, 'aria-valuenow': progress })}
+        style={{ '--done': `${(progress / stops) * 100}%` } as CSSProperties}
+        {...(game.active === seat && { role: 'progressbar', 'aria-label': 'Turn progress', 'aria-valuemin': 0, 'aria-valuemax': stops, 'aria-valuenow': progress })}
       />
       <div className="life">
         {button(-5)}
@@ -140,15 +166,17 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
   const active = game.players[game.active]
   const loser = game.players.find((p) => lossReason(p))
   const deckIds = game.players.map((p) => p.deckId)
-  const [explain, setExplain] = useState<{ term?: string; card?: string } | null>(null)
-  const term = explain?.term ? findTerm(explain.term, deckIds) : undefined
+  const [explain, popup] = useExplain(deckIds, seat === 1, accent(acting.deckId))
   const list = useRef<HTMLOListElement>(null)
   const current = useRef<HTMLLIElement>(null)
-  const index = steps.findIndex((s) => s.id === game.step)
+  const stops = stopsFor(game)
+  const index = stopIndex(game)
+  const stop = stops[index]!
+  const watch = [...new Set(steps.filter((step) => stop.covers.includes(step.id)).flatMap((step) => watchFor(game, step)))]
 
   useLayoutEffect(() => {
     if (list.current && current.current) list.current.scrollTop = current.current.offsetTop - 34
-  }, [game.step, game.turn])
+  }, [stop, game.turn])
 
   return (
     <>
@@ -164,25 +192,24 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
         </p>
       )}
       <ol className="steps" ref={list}>
-        {steps.map((step, i) => {
-          if (step.id !== game.step) {
+        {stops.map((step, i) => {
+          if (i !== index) {
             return (
               <li key={step.id} className={i < index ? 'past' : undefined}>
                 <button type="button" onClick={() => dispatch({ type: 'goTo', step: step.id })}>{step.name}</button>
               </li>
             )
           }
-          const watch = watchFor(game, step)
           return (
             <li key={step.id} className="current" aria-current="step" ref={current}>
               <h2>{step.name}</h2>
-              <ul>{guide(game, step.id).map((line) => <li key={line}><LinkedText onTerm={(name) => setExplain({ term: name })}>{line}</LinkedText></li>)}</ul>
+              <ul>{(active.short ? shortGuide : guide)(game, step.id).map((line) => <li key={line}><LinkedText onTerm={explain.term}>{line}</LinkedText></li>)}</ul>
               {watch.length > 0 && (
                 <div className="watch">
                   <h3>Any of these on the battlefield?</h3>
                   <ul className="watch-cards">
                     {watch.map((name) => (
-                      <li key={name}><button type="button" className="term-link" aria-haspopup="dialog" onClick={() => setExplain({ card: name })}>{name}</button></li>
+                      <li key={name}><button type="button" className="term-link" aria-haspopup="dialog" onClick={() => explain.card(name)}>{name}</button></li>
                     ))}
                   </ul>
                 </div>
@@ -192,18 +219,13 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
         })}
       </ol>
       <footer>
-        {game.step === 'attack' && <button type="button" onClick={() => dispatch({ type: 'noAttack' })}>No attack</button>}
+        {stop.covers.includes('attack') && <button type="button" onClick={() => dispatch({ type: 'noAttack' })}>No attack</button>}
         <button type="button" className="primary" onClick={() => dispatch({ type: 'next' })}>
-          {game.step === 'draw' && game.turn === 1 ? 'Skip the draw' : game.step === 'cleanup' ? `Pass to ${game.players[other(game.active)].name}` : steps[index]!.done}
+          {stop.covers.includes('draw') && game.turn === 1 ? 'Skip the draw' : stop.covers.includes('cleanup') ? `Pass to ${game.players[other(game.active)].name}` : stop.done}
         </button>
       </footer>
     </section>
-    {explain && (
-      <Sheet title={explain.term ?? explain.card!} flipped={seat === 1} style={accent(acting.deckId)} onClose={() => setExplain(null)}>
-        {term && <TermBody term={term} deckIds={deckIds} />}
-        {explain.card && <div><CardBody name={explain.card} /></div>}
-      </Sheet>
-    )}
+    {popup}
     </>
   )
 }

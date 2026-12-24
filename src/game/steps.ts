@@ -27,6 +27,29 @@ export const steps: Step[] = [
   { id: 'cleanup', phase: 'Ending', name: 'Clean up', done: 'Pass the turn' },
 ]
 
+/** A place the turn guide stops. The short guide does several steps at once. */
+export interface Stop {
+  id: StepId
+  name: string
+  done: string
+  covers: StepId[]
+}
+
+const everyStop: Stop[] = steps.map(({ id, name, done }) => ({ id, name, done, covers: [id] }))
+const shortStops: Stop[] = [
+  { id: 'untap', name: 'Untap and draw', done: 'I’ve drawn', covers: ['untap', 'upkeep', 'draw'] },
+  { id: 'main1', name: 'First main phase', done: 'On to combat', covers: ['main1'] },
+  { id: 'combat', name: 'Attack', done: 'Attackers are chosen', covers: ['combat', 'attack'] },
+  { id: 'block', name: 'Block', done: 'Blocks are chosen', covers: ['block'] },
+  { id: 'damage', name: 'Damage', done: 'Damage is dealt', covers: ['damage'] },
+  { id: 'main2', name: 'Second main phase', done: 'I’m finished', covers: ['main2'] },
+  { id: 'end', name: 'End your turn', done: 'Pass the turn', covers: ['end', 'cleanup'] },
+]
+
+/** The stops for whoever's turn it is, since each player picks their own guide. */
+export const stopsFor = (game: Game) => (game.players[game.active].short ? shortStops : everyStop)
+export const stopIndex = (game: Game) => stopsFor(game).findIndex((stop) => stop.covers.includes(game.step))
+
 export const stepIndex = (id: StepId) => steps.findIndex((step) => step.id === id)
 
 const usesMonarch = (game: Game) => game.players.some((p) => (deckCards[p.deckId] ?? []).some((name) => /\bmonarch\b/i.test(searchableText(name))))
@@ -84,6 +107,33 @@ export function guide(game: Game, id: StepId): string[] {
       ]
     case 'cleanup':
       return ['More than seven cards in hand? [[Discard]] down to seven.', 'Damage on creatures wears off, and “until end of turn” effects end.']
+  }
+}
+
+/** The short version of guide(), for players who know the steps. */
+export function shortGuide(game: Game, id: StepId): string[] {
+  const opponent = game.players[game.active === 0 ? 1 : 0].name
+  const monarch = usesMonarch(game)
+  switch (id) {
+    case 'untap':
+      return [game.turn === 1 ? 'Untap, do any upkeep abilities, and skip your draw this first turn.' : 'Untap, do any upkeep abilities, then draw a card.']
+    case 'main1':
+      return ['Play a land. Cast what helps you attack, and save the rest for later.']
+    case 'combat':
+      return ['Say you’re attacking, then [[Tapping|tap]] your attackers. New creatures need [[Haste|haste]].']
+    case 'block':
+      return ['Choose your blocks, or don’t block. Then you can both [[Responding|respond]].']
+    case 'damage':
+      return [
+        `Deal damage. Unblocked attackers hit ${opponent}.`,
+        `Count [[Commander damage|commander damage]]${monarch ? ', and see if [[Monarch|the monarch]] changes' : ''}.`,
+      ]
+    case 'main2':
+      return ['Cast anything else. Play a land if you haven’t yet.']
+    case 'end':
+      return [`Do any end step abilities${monarch ? ', and draw if you’re [[Monarch|the monarch]]' : ''}.`, '[[Discard]] down to seven cards.']
+    default:
+      return guide(game, id)
   }
 }
 

@@ -165,3 +165,26 @@ summary::-webkit-details-marker { display: none; }
 .card-body { display: flex; gap: 0.9rem; align-items: flex-start; }
 .card-body > img { width: 42%; max-width: 13rem; flex: none; }
 .card-body > div { flex: 1; min-width: 0; }
+
+/* Deck guides and card reading */
+.deck-help { display: grid; grid-template-columns: 2fr 3fr; gap: 0.5rem; }
+.full .sheet-body:has(> .page) { grid-template-rows: auto minmax(0, 1fr); }
+.full .sheet-body:has(> .glossary-tools) { grid-template-rows: auto auto minmax(0, 1fr); }
+.page { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0.4rem 1rem calc(2rem + env(safe-area-inset-bottom)); display: grid; gap: 1.1rem; align-content: start; }
+.page h3 { font-size: 1.25rem; color: var(--accent); margin-bottom: 0.25rem; }
+.page .lead { font-size: 1.25rem; }
+.page ol { padding-left: 1.3rem; display: grid; gap: 0.4rem; }
+.page ol > li::marker { color: var(--accent); font-weight: 700; }
+.stars { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.stars .term-link { font-weight: 700; }
+.word-list { display: flex; flex-wrap: wrap; gap: 0.7rem 1.2rem; }
+.reading { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); align-items: start; }
+.reading > .card-image { position: sticky; top: 0; }
+.reading > div { display: grid; gap: 0.9rem; }
+.reading > div:only-child { grid-column: 1 / -1; }
+.reading h3 { font-size: 1.1rem; }
+.quote { margin-bottom: 0.2rem; padding-left: 0.6rem; border-left: 3px solid var(--line); color: var(--muted); }
+.samples { display: grid; grid-template-columns: repeat(3, 1fr); }
+.samples button { padding: 0.3rem 0.4rem; line-height: 1.15; }
+.menu-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.menu-row button { min-height: 44px; }

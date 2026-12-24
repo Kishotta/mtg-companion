@@ -1,4 +1,4 @@
-import { steps, stepIndex, type StepId } from './steps.ts'
+import { stopIndex, stopsFor, type StepId } from './steps.ts'
 
 export type Seat = 0 | 1
 
@@ -10,6 +10,8 @@ export interface Player {
   commanderDamage: number
   /** Times this player has cast their own commander from the command zone. */
   commanderCasts: number
+  /** Uses the short turn guide. */
+  short?: boolean
 }
 
 export interface Game {
@@ -29,6 +31,7 @@ export type Action =
   | { type: 'life'; seat: Seat; by: number }
   | { type: 'commanderDamage'; seat: Seat; by: number }
   | { type: 'commanderCast'; seat: Seat; by: number }
+  | { type: 'short'; seat: Seat; on: boolean }
   | { type: 'next' }
   | { type: 'noAttack' }
   | { type: 'goTo'; step: StepId }
@@ -39,8 +42,10 @@ const HISTORY_LIMIT = 200
 
 export const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0)
 
-export function newGame(setup: { players: [Pick<Player, 'name' | 'deckId'>, Pick<Player, 'name' | 'deckId'>]; life: number; first: Seat }): Session {
-  const player = (p: Pick<Player, 'name' | 'deckId'>): Player => ({ name: p.name, deckId: p.deckId, life: setup.life, commanderDamage: 0, commanderCasts: 0 })
+type NewPlayer = Pick<Player, 'name' | 'deckId' | 'short'>
+
+export function newGame(setup: { players: [NewPlayer, NewPlayer]; life: number; first: Seat }): Session {
+  const player = (p: NewPlayer): Player => ({ name: p.name, deckId: p.deckId, short: p.short, life: setup.life, commanderDamage: 0, commanderCasts: 0 })
   return {
     game: { players: [player(setup.players[0]), player(setup.players[1])], active: setup.first, turn: 1, step: 'untap' },
     history: [],
@@ -66,11 +71,16 @@ export function reduce(session: Session, action: Action): Session {
     const previous = session.history.at(-1)
     return previous ? { game: previous, history: session.history.slice(0, -1) } : session
   }
+  if (action.type === 'short') {
+    // A preference, not a move, so undoing a move must not bring the old one back.
+    const set = (g: Game) => update(g, action.seat, (p) => ({ ...p, short: action.on }))
+    return { game: set(session.game), history: session.history.map(set) }
+  }
   const game = apply(session.game, action)
   return game === session.game ? session : { game, history: [...session.history, session.game].slice(-HISTORY_LIMIT) }
 }
 
-function apply(game: Game, action: Exclude<Action, { type: 'undo' }>): Game {
+function apply(game: Game, action: Exclude<Action, { type: 'undo' | 'short' }>): Game {
   switch (action.type) {
     case 'life':
       return action.by === 0 ? game : update(game, action.seat, (p) => ({ ...p, life: p.life + action.by }))
@@ -84,7 +94,7 @@ function apply(game: Game, action: Exclude<Action, { type: 'undo' }>): Game {
       return by === 0 ? game : update(game, action.seat, (p) => ({ ...p, commanderCasts: p.commanderCasts + by }))
     }
     case 'next': {
-      const next = steps[stepIndex(game.step) + 1]
+      const next = stopsFor(game)[stopIndex(game) + 1]
       return next ? { ...game, step: next.id } : { ...game, active: other(game.active), turn: game.turn + 1, step: 'untap' }
     }
     case 'noAttack':

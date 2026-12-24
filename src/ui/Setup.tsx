@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { library } from '../data/library.ts'
 import type { Seat } from '../game/game.ts'
 import { loadSetup, saveSetup, type SavedSetup } from '../game/storage.ts'
+import { DeckGuide, ReadACard } from './DeckGuide.tsx'
 import { Glossary } from './Glossary.tsx'
 import { CommanderArt } from './CardImage.tsx'
 import { accent, deckById } from './decks.ts'
@@ -11,7 +12,7 @@ const LIVES = [20, 30, 40]
 const seats = [0, 1] as const
 
 export interface Chosen {
-  players: [{ name: string; deckId: string }, { name: string; deckId: string }]
+  players: [{ name: string; deckId: string; short?: boolean }, { name: string; deckId: string; short?: boolean }]
   life: number
   first: Seat
 }
@@ -20,6 +21,7 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
   const [setup, setSetup] = useState<SavedSetup>(() => loadSetup() ?? { names: ['', ''], decks: ['angels', 'dinosaurs'], life: 40 })
   const [first, setFirst] = useState<Seat | 'random'>('random')
   const [glossary, setGlossary] = useState(false)
+  const [help, setHelp] = useState<{ page: 'guide' | 'reading'; deckId: string } | null>(null)
   const name = (seat: Seat) => setup.names[seat].trim() || `Player ${seat + 1}`
 
   const pick = (seat: Seat, id: string) =>
@@ -34,7 +36,7 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
   const start = () => {
     saveSetup(setup)
     onStart({
-      players: [{ name: name(0), deckId: setup.decks[0] }, { name: name(1), deckId: setup.decks[1] }],
+      players: [{ name: name(0), deckId: setup.decks[0], short: setup.short?.[0] }, { name: name(1), deckId: setup.decks[1], short: setup.short?.[1] }],
       life: setup.life,
       first: first === 'random' ? (Math.random() < 0.5 ? 0 : 1) : first,
     })
@@ -62,6 +64,10 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
             <strong>{deckById(setup.decks[seat]).commander}.</strong> {deckById(setup.decks[seat]).plan}.
             {deckById(setup.decks[seat]).level === 'advanced' && ' A trickier deck, best after a few games.'}
           </p>
+          <div className="deck-help">
+            <button type="button" onClick={() => setHelp({ page: 'guide', deckId: setup.decks[seat] })}>Deck guide</button>
+            <button type="button" onClick={() => setHelp({ page: 'reading', deckId: setup.decks[seat] })}>How to read a card</button>
+          </div>
         </section>
       ))}
 
@@ -92,6 +98,8 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
         <button type="button" onClick={() => setGlossary(true)}>Browse the glossary</button>
       </div>
       <p className="legal">Unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC. Card data from MTGJSON, images from Scryfall.</p>
+      {help?.page === 'guide' && <DeckGuide deckId={help.deckId} onClose={() => setHelp(null)} />}
+      {help?.page === 'reading' && <ReadACard deckId={help.deckId} onClose={() => setHelp(null)} />}
       {glossary && <Glossary deckIds={allDecks} onClose={() => setGlossary(false)} />}
     </main>
   )

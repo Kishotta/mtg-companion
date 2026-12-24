@@ -21,11 +21,13 @@ export function RulesText({ children }: { children: string }) {
   )
 }
 
-/** Rules text where [[Term]] or [[Term|words]] opens the glossary entry. */
-export function LinkedText({ children, onTerm }: { children: string; onTerm: (name: string) => void }) {
+/** Rules text where [[Term]] or [[Term|words]] opens the glossary entry, and <<Card>> opens a card. */
+export function LinkedText({ children, onTerm, onCard }: { children: string; onTerm: (name: string) => void; onCard?: (name: string) => void }) {
   return (
     <>
-      {children.split(/(\[\[[^\]]+\]\][.,?]?)/).map((part, i) => {
+      {children.split(/(\[\[[^\]]+\]\][.,?]?|<<[^>]+>>)/).map((part, i) => {
+        const card = /^<<(.+)>>$/.exec(part)?.[1]
+        if (card) return <button key={i} type="button" className="term-link" aria-haspopup="dialog" onClick={() => onCard?.(card)}>{card}</button>
         const link = /^\[\[([^|\]]+)(?:\|([^\]]+))?\]\]([.,?]?)$/.exec(part)
         if (!link) return <RulesText key={i}>{part}</RulesText>
         return (

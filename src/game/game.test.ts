@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { glossary } from '../data/glossary.ts'
 import { actingSeat, commanderTax, lossReason, newGame, ownTurn, reduce, type Action, type Session } from './game.ts'
-import { guide, steps, watchFor } from './steps.ts'
+import { guide, shortGuide, steps, stopsFor, watchFor } from './steps.ts'
 
 const start = (first: 0 | 1 = 0, decks = ['angels', 'dragons']) =>
   newGame({ players: [{ name: 'Ann', deckId: decks[0]! }, { name: 'Bo', deckId: decks[1]! }], life: 40, first })
@@ -92,5 +92,32 @@ describe('card reminders', () => {
   it('mentions the monarch only when a deck has it', () => {
     expect(guide(start().game, 'end').join()).toMatch(/monarch/)
     expect(guide(start(0, ['dinosaurs', 'elves']).game, 'end').join()).not.toMatch(/monarch/)
+  })
+})
+
+describe('short turn guide', () => {
+  const short = run(start(), { type: 'short', seat: 0, on: true })
+  it('covers every step in fewer stops', () => {
+    const stops = stopsFor(short.game)
+    expect(stops.flatMap((stop) => stop.covers)).toEqual(steps.map((step) => step.id))
+    let session = short
+    for (const stop of stops) {
+      expect(session.game.step).toBe(stop.id)
+      session = reduce(session, next)
+    }
+    expect(session.game).toMatchObject({ active: 1, step: 'untap' })
+  })
+  it('is each player’s own choice', () => {
+    expect(stopsFor(short.game)).toHaveLength(7)
+    expect(stopsFor({ ...short.game, active: 1 })).toHaveLength(11)
+  })
+  it('keeps its place when switched mid-turn, and survives undo', () => {
+    const drawing = run(start(), next, next, { type: 'short', seat: 0, on: true })
+    expect(run(drawing, next).game.step).toBe('main1')
+    expect(run(drawing, { type: 'undo' }).game.players[0].short).toBe(true)
+  })
+  it('only links to real terms', () => {
+    const links = stopsFor(short.game).flatMap((stop) => shortGuide(short.game, stop.id)).flatMap((line) => [...line.matchAll(/\[\[([^|\]]+)/g)].map((m) => m[1]!))
+    expect(links.filter((link) => !glossary.some((term) => term.name === link))).toEqual([])
   })
 })

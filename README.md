@@ -5,6 +5,9 @@ A phone app for learning two-player Commander. Lay the phone flat between you:
 - **Turn guide:** the middle walks through each step of the turn and says what to
   do. It turns to face whoever has to act, including the defender for blocks. It
   also lists cards in the decks that do something in that step.
+  Each player can pick the full guide or a short one.
+- **Deck guides:** how each deck wins, a good first hand and cards to look forward
+  to, plus real cards explained piece by piece.
 - **Life:** each side has its own life counter, commander damage and commander tax.
 - **Glossary:** only the keywords the two chosen decks use, in plain English, with
   the cards that use them and notes where two players changes things.
@@ -32,7 +35,9 @@ npm run build
 | `src/data/library.ts` | The decks we own |
 | `src/data/cards.json` | Cards in those decks. Generated, don't edit |
 | `src/data/glossary.ts` | Keyword explanations, and how to find each one on a card |
-| `src/game/steps.ts` | The turn steps and their instructions |
+| `src/data/guides.ts` | How to play each deck, and its example cards |
+| `src/data/reading.ts` | Explains the parts of a card |
+| `src/game/steps.ts` | The turn steps, with full and short instructions |
 | `src/game/game.ts` | Game state and rules, without any UI |
 
 ### Adding a deck
@@ -40,7 +45,8 @@ npm run build
 1. Find its `fileName` in [MTGJSON's deck list](https://mtgjson.com/api/v5/DeckList.json).
 2. Add it to `src/data/library.ts` and run `npm run data`.
 3. Add art for behind the life total as `public/art/<id>.webp`, about 900 x 430.
-4. Run `npm test`. It fails with a list of any keywords the glossary is missing.
+4. Write its guide in `src/data/guides.ts`.
+5. Run `npm test`. It fails with a list of any keywords the glossary is missing.
    Add those to `src/data/glossary.ts`.
 
 ## Releasing
