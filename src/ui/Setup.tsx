@@ -3,6 +3,7 @@ import { library } from '../data/library.ts'
 import type { Seat } from '../game/game.ts'
 import { loadSetup, saveSetup, type SavedSetup } from '../game/storage.ts'
 import { Glossary } from './Glossary.tsx'
+import { CommanderArt } from './CardImage.tsx'
 import { accent, deckById } from './decks.ts'
 
 const allDecks = library.map((deck) => deck.id)
@@ -56,6 +57,7 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
               </label>
             ))}
           </div>
+          <CommanderArt deckId={setup.decks[seat]} />
           <p className="deck-plan">
             <strong>{deckById(setup.decks[seat]).commander}.</strong> {deckById(setup.decks[seat]).plan}.
             {deckById(setup.decks[seat]).level === 'advanced' && ' A trickier deck, best after a few games.'}
@@ -89,7 +91,7 @@ export function Setup({ onStart }: { onStart: (chosen: Chosen) => void }) {
         <button type="button" className="primary" onClick={start}>Set up the table</button>
         <button type="button" onClick={() => setGlossary(true)}>Browse the glossary</button>
       </div>
-      <p className="legal">Unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC. Card data from MTGJSON.</p>
+      <p className="legal">Unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC. Card data from MTGJSON, images from Scryfall.</p>
       {glossary && <Glossary deckIds={allDecks} onClose={() => setGlossary(false)} />}
     </main>
   )

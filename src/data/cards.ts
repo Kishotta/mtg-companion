@@ -6,6 +6,9 @@ export interface Card {
   text: string
   pt?: string
   keywords: string[]
+  /** Scryfall ID of the printing in our deck. */
+  image: string
+  artist: string
 }
 
 export const cards = raw.cards as Record<string, Card>

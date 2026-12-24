@@ -1,4 +1,5 @@
 import type { Chosen } from './Setup.tsx'
+import { CardImage } from './CardImage.tsx'
 import { accent, deckById } from './decks.ts'
 
 export function Ready({ chosen, onStart, onBack }: { chosen: Chosen; onStart: () => void; onBack: () => void }) {
@@ -15,7 +16,7 @@ export function Ready({ chosen, onStart, onBack }: { chosen: Chosen; onStart: ()
           Put your commander face up beside your deck. That spot is called the command zone.
           <ul className="commanders">
             {chosen.players.map((p, seat) => (
-              <li key={seat} style={accent(p.deckId)}><strong>{p.name}:</strong> {deckById(p.deckId).commander}</li>
+              <li key={seat} style={accent(p.deckId)}><CardImage name={deckById(p.deckId).commander} /><strong>{p.name}:</strong> {deckById(p.deckId).commander}</li>
             ))}
           </ul>
         </li>

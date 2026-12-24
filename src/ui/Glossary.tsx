@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { glossaryFor, searchTerms } from '../data/glossary.ts'
+import { glossaryFor, searchTerms, type ScopedTerm } from '../data/glossary.ts'
 import { CardList, RulesText } from './RulesText.tsx'
 import { Sheet } from './Sheet.tsx'
 import { accent, deckById } from './decks.ts'
@@ -32,17 +32,26 @@ export function Glossary({ deckIds, flipped, onClose }: { deckIds: string[]; fli
         {shown.map((term) => (
           <article key={term.name}>
             <h3>{term.name} <small>{term.kind}{term.rule && `, rule ${term.rule}`}</small></h3>
-            <p><RulesText>{term.text}</RulesText></p>
-            {term.twoPlayer && <p className="two-player"><strong>With two players:</strong> <RulesText>{term.twoPlayer}</RulesText></p>}
-            {Object.entries(term.usedBy).filter(([id]) => filter === 'all' || filter === 'basics' || filter === id).map(([id, names]) => (
-              <details key={id} className="used-by" style={accent(id)}>
-                <summary>{names.length} {names.length === 1 ? 'card' : 'cards'} in {deckById(id).name}</summary>
-                <CardList names={names} />
-              </details>
-            ))}
+            <TermBody term={term} deckIds={deckIds.includes(filter) ? [filter] : deckIds} />
           </article>
         ))}
       </div>
     </Sheet>
+  )
+}
+
+/** What a term means, and which cards in these decks use it. */
+export function TermBody({ term, deckIds }: { term: ScopedTerm; deckIds: string[] }) {
+  return (
+    <div>
+      <p><RulesText>{term.text}</RulesText></p>
+      {term.twoPlayer && <p className="two-player"><strong>With two players:</strong> <RulesText>{term.twoPlayer}</RulesText></p>}
+      {Object.entries(term.usedBy).filter(([id]) => deckIds.includes(id)).map(([id, names]) => (
+        <details key={id} className="used-by" style={accent(id)}>
+          <summary>{names.length} {names.length === 1 ? 'card' : 'cards'} in {deckById(id).name}</summary>
+          <CardList names={names} />
+        </details>
+      ))}
+    </div>
   )
 }

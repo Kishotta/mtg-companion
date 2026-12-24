@@ -12,6 +12,8 @@ interface SourceCard {
   power?: string
   toughness?: string
   keywords?: string[]
+  artist?: string
+  identifiers: { scryfallId?: string }
 }
 
 const cards: Record<string, object> = {}
@@ -29,12 +31,15 @@ for (const deck of library) {
 
   decks[deck.id] = [...new Set(all.map((card) => card.name))].sort()
   for (const card of all) {
+    if (!card.identifiers.scryfallId || !card.artist) throw new Error(`${card.name}: no image or artist`)
     cards[card.name] = {
       cost: card.manaCost ?? '',
       type: card.type,
       text: card.text ?? '',
       ...(card.power !== undefined && { pt: `${card.power}/${card.toughness}` }),
       keywords: card.keywords ?? [],
+      image: card.identifiers.scryfallId,
+      artist: card.artist,
     }
   }
   console.log(`${deck.name}: ${decks[deck.id]!.length} different cards`)

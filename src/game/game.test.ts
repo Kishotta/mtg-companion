@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { glossary } from '../data/glossary.ts'
 import { actingSeat, commanderTax, lossReason, newGame, ownTurn, reduce, type Action, type Session } from './game.ts'
 import { guide, steps, watchFor } from './steps.ts'
 
@@ -70,6 +71,13 @@ describe('undo', () => {
   it('does nothing at the start', () => {
     expect(run(start(), { type: 'undo' })).toEqual(start())
   })
+})
+
+it('only links to terms the glossary has', () => {
+  const names = glossary.map((term) => term.name)
+  const links = steps.flatMap((step) => guide(start().game, step.id)).flatMap((line) => [...line.matchAll(/\[\[([^|\]]+)/g)].map((m) => m[1]!))
+  expect(links).toContain('Monarch')
+  expect(links.filter((link) => !names.includes(link))).toEqual([])
 })
 
 describe('card reminders', () => {

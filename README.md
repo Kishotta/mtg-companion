@@ -39,7 +39,8 @@ npm run build
 
 1. Find its `fileName` in [MTGJSON's deck list](https://mtgjson.com/api/v5/DeckList.json).
 2. Add it to `src/data/library.ts` and run `npm run data`.
-3. Run `npm test`. It fails with a list of any keywords the glossary is missing.
+3. Add art for behind the life total as `public/art/<id>.webp`, about 900 x 430.
+4. Run `npm test`. It fails with a list of any keywords the glossary is missing.
    Add those to `src/data/glossary.ts`.
 
 ## Releasing
@@ -82,7 +83,16 @@ networks:
 
 ## Credits
 
-Card data from [MTGJSON](https://mtgjson.com). Rules checked against the
+Card data from [MTGJSON](https://mtgjson.com). Card images load from
+[Scryfall](https://scryfall.com) when first shown, and are then kept on the phone.
+Scryfall asks that artists are credited, and that its images aren't tinted, blurred,
+stretched or covered.
+
+The faint art behind the life totals (`public/art`) is tinted, so it doesn't come from
+Scryfall. It's cropped from images Wizards publishes: the deck boxes in the
+[Foundations Commander decklists](https://magic.wizards.com/en/news/announcements/foundations-commander-decklists)
+and the commander cards in the
+[Tales of Middle-earth Commander decklists](https://magic.wizards.com/en/news/announcements/the-lord-of-the-rings-tales-of-middle-earth-commander-decklists). Rules checked against the
 Comprehensive Rules of November 6, 2026.
 
 MTG Companion is unofficial Fan Content permitted under the Fan Content Policy. Not

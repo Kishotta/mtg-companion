@@ -30,7 +30,7 @@ export const glossary: Term[] = [
   { name: 'Mulligan', kind: 'Basics', rule: '103.5', text: 'Don’t like your opening seven cards? Shuffle them all back and draw seven new ones, as often as you like. Each redraw costs a card: when you keep a hand, put one card from it on the bottom of your library for each time you redrew. Redraw twice and you start with five cards.', twoPlayer: 'The free first mulligan is only official with three or more players, but it’s a friendly house rule.' },
   { name: 'Permanent', kind: 'Basics', rule: '110', text: 'Any card or token on the battlefield: lands, creatures, artifacts, enchantments and planeswalkers. Instants and sorceries are never permanents.' },
   { name: 'Power and toughness', kind: 'Basics', rule: '208', text: 'The two numbers on a creature. Power is the damage it deals. Toughness is the damage in one turn that destroys it. Damage wears off at the end of the turn.' },
-  { name: 'Responding', kind: 'Basics', rule: '117', text: 'After a spell is cast, both players get a chance to respond with instants or abilities before it happens. This turn-taking is called priority.' },
+  { name: 'Responding', kind: 'Basics', rule: '117', text: 'Doing something before the game moves on. You can cast an instant or a card with flash, or use an ability written as “cost: effect” on a card you have in play. You get the chance after each spell or ability, before it happens, and before most steps end. This turn-taking is called priority.' },
   { name: 'Stack', kind: 'Basics', rule: '405', text: 'Spells and abilities wait on “the stack” before they happen. The last one added happens first, so a response takes effect before the thing it answers. Playing a land and tapping for mana don’t use the stack.' },
   { name: 'Summoning sickness', kind: 'Basics', rule: '302.6', text: 'A creature can’t attack, or use abilities with {T} in the cost, until you have controlled it since the start of your turn. It can still block. Haste ignores this.' },
   { name: 'Tapping', kind: 'Basics', rule: '701.26', text: 'Turning a card sideways to show it’s used, such as a land for mana or a creature to attack. {T} in a cost means tap this card. Your cards untap at the start of your turn.' },
@@ -117,7 +117,7 @@ export const glossary: Term[] = [
   { name: 'Clue', kind: 'Card or token', rule: '111.10', match: /\bclues?\b|\binvestigate/i, text: 'An artifact token. Pay {2} and sacrifice it to draw a card.' },
   { name: 'Food', kind: 'Card or token', rule: '111.10', match: /\bfoods?\b/i, text: 'An artifact token. Pay {2}, tap it and sacrifice it to gain 3 life.' },
   { name: 'Kindred', kind: 'Card or token', rule: '308', match: /\bkindred\b/i, text: 'A card type that lets a noncreature card have a creature type, so cards that care about that type can find it.' },
-  { name: 'Monarch', kind: 'Card or token', rule: '726', match: /\bmonarch\b/i, text: 'The monarch draws an extra card at the start of their end step. If a creature deals combat damage to the monarch, its controller becomes the monarch. There’s only ever one.' },
+  { name: 'Monarch', kind: 'Card or token', rule: '726', match: /\bmonarch\b/i, text: 'A title that some cards give a player. Nobody has it until a card says “you become the monarch”. The monarch draws an extra card in their end step each turn. If your creature deals combat damage to the monarch, you take the title. Only one player has it at a time, so use a token or coin to show who.' },
   { name: 'Planeswalker', kind: 'Card or token', rule: '306', match: /\bplaneswalkers?\b/i, text: 'A permanent with loyalty counters. Once on each of your turns, in a main phase, use one of its abilities by adding or removing loyalty. It can be attacked, and it’s gone at 0 loyalty.' },
   { name: 'Saga', kind: 'Card or token', rule: '715', match: /\bsaga\b/i, text: 'An enchantment told in chapters. Put a lore counter on it when it enters and at the start of each of your first main phases, then do that chapter. Sacrifice it after the last one.' },
   { name: 'Stun counter', kind: 'Card or token', rule: '122.1d', match: /\bstun counter/i, text: 'When this permanent would untap, remove one stun counter instead. It stays tapped.' },
@@ -147,6 +147,12 @@ export function glossaryFor(deckIds: string[]): ScopedTerm[] {
 }
 
 const sortKey = (name: string) => name.replace(/^The /, '')
+
+/** One term, with the cards in these decks that use it. Works even if none do. */
+export function findTerm(name: string, deckIds: string[]): ScopedTerm | undefined {
+  const term = glossary.find((t) => t.name === name)
+  return glossaryFor(deckIds).find((t) => t.name === name) ?? (term && { ...term, usedBy: {} })
+}
 
 export function searchTerms(terms: ScopedTerm[], query: string): ScopedTerm[] {
   const q = query.trim().toLowerCase().replaceAll("'", '’')

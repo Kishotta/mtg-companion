@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch } from 'react'
 import { actingSeat, commanderTax, LETHAL_COMMANDER_DAMAGE, lossReason, other, ownTurn, type Action, type Game, type Seat, type Session } from '../game/game.ts'
-import { guide, steps, watchFor } from '../game/steps.ts'
-import { Glossary } from './Glossary.tsx'
-import { CardList, RulesText } from './RulesText.tsx'
+import { guide, stepIndex, steps, watchFor } from '../game/steps.ts'
+import { findTerm } from '../data/glossary.ts'
+import { Glossary, TermBody } from './Glossary.tsx'
+import { CardBody, LinkedText, RulesText } from './RulesText.tsx'
 import { Sheet } from './Sheet.tsx'
+import { PanelArt } from './CardImage.tsx'
 import { accent, deckById } from './decks.ts'
 import { canFullscreen, enterFullscreen, exitFullscreen, useIsFullscreen } from './fullscreen.ts'
 
@@ -25,12 +27,12 @@ export function Table({ session, dispatch, onEnd }: { session: Session; dispatch
 
       {open?.sheet === 'glossary' && <Glossary deckIds={deckIds} flipped={open.seat === 1} onClose={close} />}
       {open?.sheet === 'commander' && <CommanderSheet game={game} seat={open.seat} dispatch={dispatch} onClose={close} />}
-      {open?.sheet === 'menu' && <MenuSheet flipped={open.seat === 1} onEnd={onEnd} onClose={close} />}
+      {open?.sheet === 'menu' && <MenuSheet deckIds={deckIds} flipped={open.seat === 1} onEnd={onEnd} onClose={close} />}
     </main>
   )
 }
 
-function MenuSheet({ flipped, onEnd, onClose }: { flipped: boolean; onEnd: () => void; onClose: () => void }) {
+function MenuSheet({ deckIds, flipped, onEnd, onClose }: { deckIds: string[]; flipped: boolean; onEnd: () => void; onClose: () => void }) {
   const [ending, setEnding] = useState(false)
   const full = useIsFullscreen()
   if (ending) {
@@ -52,13 +54,14 @@ function MenuSheet({ flipped, onEnd, onClose }: { flipped: boolean; onEnd: () =>
         )}
         <button type="button" onClick={() => setEnding(true)}>End this game</button>
       </div>
+      <p className="legal">Background art © Wizards of the Coast{deckIds.some((id) => deckById(id).artist) && ' and © MEE'}.{deckIds.map((id) => deckById(id).artist && ` ${deckById(id).commander} by ${deckById(id).artist}.`)}</p>
     </Sheet>
   )
 }
 
 function LifePanel({ game, seat, dispatch, onOpen }: { game: Game; seat: Seat; dispatch: Dispatch<Action>; onOpen: (sheet: 'glossary' | 'commander') => void }) {
   const player = game.players[seat]
-  const lost = lossReason(player)
+  const progress = game.active === seat ? stepIndex(game.step) + 1 : 0
   const [recent, setRecent] = useState(0)
   useEffect(() => {
     if (recent === 0) return
@@ -78,7 +81,12 @@ function LifePanel({ game, seat, dispatch, onOpen }: { game: Game; seat: Seat; d
 
   return (
     <section className={`life-panel${seat === 1 ? ' flipped' : ''}${game.active === seat ? ' active' : ''}`} style={accent(player.deckId)} aria-label={player.name}>
-      <p className="who"><strong>{player.name}</strong> <span>{lost ?? deckById(player.deckId).name}</span></p>
+      <PanelArt key={player.deckId} deckId={player.deckId} />
+      <div
+        className="turn-progress"
+        style={{ '--done': `${(progress / steps.length) * 100}%` } as CSSProperties}
+        {...(game.active === seat && { role: 'progressbar', 'aria-label': 'Turn progress', 'aria-valuemin': 0, 'aria-valuemax': steps.length, 'aria-valuenow': progress })}
+      />
       <div className="life">
         {button(-5)}
         {button(-1)}
@@ -131,6 +139,9 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
   const acting = game.players[seat]
   const active = game.players[game.active]
   const loser = game.players.find((p) => lossReason(p))
+  const deckIds = game.players.map((p) => p.deckId)
+  const [explain, setExplain] = useState<{ term?: string; card?: string } | null>(null)
+  const term = explain?.term ? findTerm(explain.term, deckIds) : undefined
   const list = useRef<HTMLOListElement>(null)
   const current = useRef<HTMLLIElement>(null)
   const index = steps.findIndex((s) => s.id === game.step)
@@ -140,6 +151,7 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
   }, [game.step, game.turn])
 
   return (
+    <>
     <section className={`stage${seat === 1 ? ' flipped' : ''}`} style={accent(acting.deckId)} aria-label="Turn">
       <header>
         <h1>{seat === game.active ? `${active.name}’s turn ${ownTurn(game)}` : `${acting.name}, choose blocks`}</h1>
@@ -164,11 +176,15 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
           return (
             <li key={step.id} className="current" aria-current="step" ref={current}>
               <h2>{step.name}</h2>
-              <ul>{guide(game, step.id).map((line) => <li key={line}><RulesText>{line}</RulesText></li>)}</ul>
+              <ul>{guide(game, step.id).map((line) => <li key={line}><LinkedText onTerm={(name) => setExplain({ term: name })}>{line}</LinkedText></li>)}</ul>
               {watch.length > 0 && (
                 <div className="watch">
                   <h3>Any of these on the battlefield?</h3>
-                  <CardList names={watch} />
+                  <ul className="watch-cards">
+                    {watch.map((name) => (
+                      <li key={name}><button type="button" className="term-link" aria-haspopup="dialog" onClick={() => setExplain({ card: name })}>{name}</button></li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </li>
@@ -182,6 +198,13 @@ function Stage({ game, canUndo, dispatch, onMenu }: { game: Game; canUndo: boole
         </button>
       </footer>
     </section>
+    {explain && (
+      <Sheet title={explain.term ?? explain.card!} flipped={seat === 1} style={accent(acting.deckId)} onClose={() => setExplain(null)}>
+        {term && <TermBody term={term} deckIds={deckIds} />}
+        {explain.card && <div><CardBody name={explain.card} /></div>}
+      </Sheet>
+    )}
+    </>
   )
 }
 

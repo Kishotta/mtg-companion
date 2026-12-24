@@ -31,15 +31,15 @@ export const stepIndex = (id: StepId) => steps.findIndex((step) => step.id === i
 
 const usesMonarch = (game: Game) => game.players.some((p) => (deckCards[p.deckId] ?? []).some((name) => /\bmonarch\b/i.test(searchableText(name))))
 
-/** What to do in a step, in order. */
+/** What to do in a step, in order. [[Term]] or [[Term|words]] links to the glossary. */
 export function guide(game: Game, id: StepId): string[] {
   const opponent = game.players[game.active === 0 ? 1 : 0].name
   const active = game.players[game.active].name
   switch (id) {
     case 'untap':
-      return ['Untap all your tapped cards.', 'Creatures you already had can now attack and use {T} abilities.']
+      return ['Untap all your [[Tapping|tapped]] cards.', 'Creatures you [[Summoning sickness|already had]] can now attack and use {T} abilities.']
     case 'upkeep':
-      return ['Look for “At the beginning of your upkeep” on your cards and do what it says.', 'Nothing there? Move on.']
+      return ['Look for “At the beginning of your upkeep” on your cards and do what it [[Triggered ability|says]].', 'Nothing there? Move on.']
     case 'draw':
       return game.turn === 1
         ? ['Skip your draw. With two players, whoever goes first doesn’t draw on their first turn.']
@@ -47,30 +47,31 @@ export function guide(game: Game, id: StepId): string[] {
     case 'main1':
       return [
         'Play a land. You get one each turn.',
-        'Cast what you can afford: creatures, artifacts, enchantments, planeswalkers, sorceries or your commander.',
-        'New creatures can’t attack this turn without haste, so they can often wait until after combat.',
+        '[[Casting|Cast]] what you can afford: creatures, artifacts, enchantments, [[Planeswalker|planeswalkers]], sorceries or [[Command zone|your commander]].',
+        'New creatures can’t attack this turn without [[Haste|haste]], so they can often wait until after combat.',
       ]
     case 'combat':
-      return ['Say you’re going to combat.', `${opponent} can respond now, before you choose attackers.`]
+      return ['Say you’re going to combat.', `Pause so ${opponent} can [[Responding|respond]] by casting an instant or using an ability, such as one that taps a creature so it can’t attack.`, 'Usually they’ll just say “go ahead”.']
     case 'attack':
       return [
-        `Choose which untapped creatures attack ${opponent}, then tap them. Creatures with vigilance stay untapped.`,
-        'Creatures that arrived this turn can’t attack unless they have haste.',
+        `Choose which untapped creatures attack ${opponent}, then [[Tapping|tap]] them. Creatures with [[Vigilance|vigilance]] stay untapped.`,
+        'Creatures that arrived this turn can’t attack unless they have [[Haste|haste]].',
         'Do any “whenever this attacks” abilities.',
       ]
     case 'block':
       return [
         'Choose which of your untapped creatures block, and which attacker each one blocks. You don’t have to block.',
         'Several creatures can block the same attacker. Blocking doesn’t tap them.',
-        'Only flying or reach can block flying. Menace takes two or more blockers.',
-        `Then you can both cast instants, starting with ${active}.`,
+        'Only [[Flying|flying]] or [[Reach|reach]] can block flying. [[Menace]] takes two or more blockers.',
+        `Then you can both [[Responding|respond]] with instants or abilities, starting with ${active}.`,
       ]
     case 'damage':
       return [
-        'First strike and double strike creatures deal damage first.',
-        'Then the rest deal damage at the same time. Attackers and their blockers hit each other for their power.',
+        '[[First strike]] and [[Double strike|double strike]] creatures deal damage first.',
+        'Then the rest deal damage at the same time. Attackers and their blockers hit each other for their [[Power and toughness|power]].',
         `Unblocked attackers hit ${opponent}. Take it off their life total.`,
-        'Damage from a commander? Add it with the Commander button on the side of the player who was hit.',
+        '[[Commander damage|Damage from a commander]]? Add it with the Commander button on the side of the player who was hit.',
+        ...(usesMonarch(game) ? [`If ${opponent} is [[Monarch|the monarch]] and one of your creatures hit them, you become the monarch.`] : []),
         'Creatures with damage equal to their toughness, or more, are destroyed.',
       ]
     case 'main2':
@@ -78,11 +79,11 @@ export function guide(game: Game, id: StepId): string[] {
     case 'end':
       return [
         'Do any “At the beginning of your end step” abilities.',
-        ...(usesMonarch(game) ? ['If you’re the monarch, draw a card.'] : []),
-        `Last chance for ${opponent} to cast instants this turn.`,
+        ...(usesMonarch(game) ? ['Has a card made you [[Monarch|the monarch]]? Then draw a card. If that hasn’t come up this game, skip this.'] : []),
+        `Last chance for ${opponent} to [[Responding|respond]] with instants or abilities this turn.`,
       ]
     case 'cleanup':
-      return ['More than seven cards in hand? Discard down to seven.', 'Damage on creatures wears off, and “until end of turn” effects end.']
+      return ['More than seven cards in hand? [[Discard]] down to seven.', 'Damage on creatures wears off, and “until end of turn” effects end.']
   }
 }
 

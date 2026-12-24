@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { cards, deckCards } from './cards.ts'
 import { glossary, glossaryFor, searchTerms, unexplainedKeywords } from './glossary.ts'
@@ -47,4 +48,8 @@ describe('glossary', () => {
 
 it('has every deck in the library', () => {
   for (const deck of library) expect(deckCards[deck.id]).toContain(deck.commander)
+})
+
+it('has background art for every deck', () => {
+  expect(library.filter((deck) => !existsSync(`public/art/${deck.id}.webp`)).map((deck) => deck.id)).toEqual([])
 })

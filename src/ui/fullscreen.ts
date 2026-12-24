@@ -14,9 +14,14 @@ export function exitFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
 }
 
-/** For phones and tablets only: a desktop window shouldn't take over the screen by itself. */
-export function enterFullscreenOnTouch() {
-  if (matchMedia('(pointer: coarse)').matches) enterFullscreen()
+/**
+ * Phones and tablets only. Touch alone doesn't tell: touchscreen PCs have it, and so
+ * does a desktop browser's phone preview. The platform gives those away.
+ */
+const onDesktop = () => /^(Win|Linux (x86|i\d86))/.test(navigator.platform) || (/^Mac/.test(navigator.platform) && navigator.maxTouchPoints === 0)
+
+export function enterFullscreenOnMobile() {
+  if (!onDesktop() && matchMedia('(pointer: coarse)').matches) enterFullscreen()
 }
 
 export const useIsFullscreen = () =>

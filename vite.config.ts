@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { library } from './src/data/library.ts'
 
-const PUBLIC_FILES = ['manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png']
+const PUBLIC_FILES = ['manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', ...library.map((deck) => `art/${deck.id}.webp`)]
 
 /** Writes sw.js, which stores the whole app on the phone so a game never needs the network. */
 function offline(): Plugin {

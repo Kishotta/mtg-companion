@@ -1,4 +1,5 @@
 import { cards } from '../data/cards.ts'
+import { CardImage } from './CardImage.tsx'
 
 const spoken: Record<string, string> = { T: 'tap', Q: 'untap', W: 'white mana', U: 'blue mana', B: 'black mana', R: 'red mana', G: 'green mana', C: 'colorless mana' }
 
@@ -20,26 +21,52 @@ export function RulesText({ children }: { children: string }) {
   )
 }
 
+/** Rules text where [[Term]] or [[Term|words]] opens the glossary entry. */
+export function LinkedText({ children, onTerm }: { children: string; onTerm: (name: string) => void }) {
+  return (
+    <>
+      {children.split(/(\[\[[^\]]+\]\][.,?]?)/).map((part, i) => {
+        const link = /^\[\[([^|\]]+)(?:\|([^\]]+))?\]\]([.,?]?)$/.exec(part)
+        if (!link) return <RulesText key={i}>{part}</RulesText>
+        return (
+          // Keeps a comma or full stop from wrapping onto a line by itself.
+          <span key={i} className="nowrap">
+            <button type="button" className="term-link" aria-haspopup="dialog" onClick={() => onTerm(link[1]!)}>{link[2] ?? link[1]}</button>
+            {link[3]}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+export function CardBody({ name }: { name: string }) {
+  const card = cards[name]!
+  return (
+    <div className="card-body">
+      <CardImage name={name} />
+      <div>
+        <p className="card-type">
+          {card.type}
+          {card.pt && `, ${card.pt}`} {card.cost && <RulesText>{card.cost}</RulesText>}
+        </p>
+        <p><RulesText>{card.text}</RulesText></p>
+      </div>
+    </div>
+  )
+}
+
 export function CardList({ names }: { names: string[] }) {
   return (
     <ul className="cards">
-      {names.map((name) => {
-        const card = cards[name]!
-        return (
-          <li key={name}>
-            <details>
-              <summary>{name}</summary>
-              <div className="card-text">
-                <p className="card-type">
-                  {card.type}
-                  {card.pt && `, ${card.pt}`} {card.cost && <RulesText>{card.cost}</RulesText>}
-                </p>
-                <p><RulesText>{card.text}</RulesText></p>
-              </div>
-            </details>
-          </li>
-        )
-      })}
+      {names.map((name) => (
+        <li key={name}>
+          <details>
+            <summary>{name}</summary>
+            <div className="card-text"><CardBody name={name} /></div>
+          </details>
+        </li>
+      ))}
     </ul>
   )
 }
