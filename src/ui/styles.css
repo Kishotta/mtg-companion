@@ -188,3 +188,8 @@ summary::-webkit-details-marker { display: none; }
 .samples button { padding: 0.3rem 0.4rem; line-height: 1.15; }
 .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .menu-row button { min-height: 44px; }
+
+/* Following links from one pop-up to the next */
+.sheet.covered, .sheet.covered::backdrop { visibility: hidden; }
+.sheet header h2 { flex: 1; }
+.sheet .back { padding-left: 0; margin-right: 0.3rem; white-space: nowrap; }

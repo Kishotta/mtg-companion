@@ -11,6 +11,8 @@ A phone app for learning two-player Commander. Lay the phone flat between you:
 - **Life:** each side has its own life counter, commander damage and commander tax.
 - **Glossary:** only the keywords the two chosen decks use, in plain English, with
   the cards that use them and notes where two players changes things.
+  Terms in card text and explanations link to each other, so you can follow them
+  like a wiki.
 - **Setup:** names, decks, starting life and who goes first.
 
 It's a static site with no server or accounts. The game is saved on the phone, so

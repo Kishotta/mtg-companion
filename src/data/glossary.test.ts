@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { cards, deckCards } from './cards.ts'
-import { glossary, glossaryFor, searchTerms, unexplainedKeywords } from './glossary.ts'
+import { cardNoise, glossary, glossaryFor, linkTerms, searchTerms, unexplainedKeywords } from './glossary.ts'
 import { library } from './library.ts'
 
 const names = (...decks: string[]) => glossaryFor(decks).map((term) => term.name)
@@ -52,4 +52,22 @@ it('has every deck in the library', () => {
 
 it('has background art for every deck', () => {
   expect(library.filter((deck) => !existsSync(`public/art/${deck.id}.webp`)).map((deck) => deck.id)).toEqual([])
+})
+
+describe('links in text', () => {
+  const links = (name: string, skip?: string[]) => linkTerms(cards[name]!.text, skip, cardNoise(name)).flatMap((piece) => (typeof piece === 'string' ? [] : [piece.term]))
+
+  it('finds the terms on a card, once each', () => expect(links('Song of Eärendil')).toEqual(['Scry', 'Treasure', 'Token', 'Flying']))
+  it('leaves out the term being read', () => expect(links('Song of Eärendil', ['Scry'])).not.toContain('Scry'))
+  it('leaves out reminders and the card\u2019s own name', () => {
+    expect(linkTerms('Reach Tower (It has flying.) has haste.', [], cardNoise('Reach Tower')).filter((p) => typeof p !== 'string')).toEqual([{ term: 'Haste', words: 'haste' }])
+  })
+  it('links only the word that matters', () => {
+    expect(linkTerms('Counter target spell.')[0]).toEqual({ term: 'Counter (a spell)', words: 'Counter' })
+    expect(linkTerms('Double strike')).toEqual([{ term: 'Double strike', words: 'Double strike' }])
+    expect(linkTerms('Regenerate it.')[0]).toEqual({ term: 'Regenerate', words: 'Regenerate' })
+  })
+  it('never changes the words of a card', () => {
+    for (const [name, { text }] of Object.entries(cards)) expect(linkTerms(text, [], cardNoise(name)).map((p) => (typeof p === 'string' ? p : p.words)).join('')).toBe(text)
+  })
 })

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { guides } from '../data/guides.ts'
-import { readCard } from '../data/reading.ts'
+import { readCard, type Part } from '../data/reading.ts'
 import { CardImage } from './CardImage.tsx'
 import { useExplain } from './Explain.tsx'
-import { LinkedText, RulesText } from './RulesText.tsx'
+import { AutoLinked, LinkContext, LinkedText, RulesText } from './RulesText.tsx'
 import { Sheet } from './Sheet.tsx'
 import { accent, deckById } from './decks.ts'
 
@@ -52,6 +52,9 @@ export function DeckGuide({ deckId, flipped, onClose }: Props) {
   )
 }
 
+/** Some notes already link the words they quote, so linking those twice would only add clutter. */
+const linkedBelow = (part: Part) => part.where.startsWith('Middle') || /^(A k|K)eyword/.test(part.meaning)
+
 /** Real cards from a deck, explained piece by piece. The notes stay beside the card, never on it. */
 export function ReadACard({ deckId, flipped, onClose }: Props) {
   const { samples } = guides[deckId]!
@@ -69,7 +72,7 @@ export function ReadACard({ deckId, flipped, onClose }: Props) {
             {readCard(name).map((part, i) => (
               <div key={i}>
                 {part.where && <h3>{part.where}</h3>}
-                <p className="quote"><RulesText>{part.quote}</RulesText></p>
+                <p className="quote">{linkedBelow(part) ? <RulesText>{part.quote}</RulesText> : <LinkContext value={{ open: explain.term }}><AutoLinked card={name}>{part.quote}</AutoLinked></LinkContext>}</p>
                 <p><LinkedText onTerm={explain.term}>{part.meaning}</LinkedText></p>
               </div>
             ))}

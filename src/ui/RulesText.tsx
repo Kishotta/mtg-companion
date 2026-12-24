@@ -1,4 +1,6 @@
+import { createContext, useContext } from 'react'
 import { cards } from '../data/cards.ts'
+import { cardNoise, linkTerms } from '../data/glossary.ts'
 import { CardImage } from './CardImage.tsx'
 
 const spoken: Record<string, string> = { T: 'tap', Q: 'untap', W: 'white mana', U: 'blue mana', B: 'black mana', R: 'red mana', G: 'green mana', C: 'colorless mana' }
@@ -42,6 +44,18 @@ export function LinkedText({ children, onTerm, onCard }: { children: string; onT
   )
 }
 
+/** How links in card text open. `current` is the term on screen, which doesn't link to itself. */
+export const LinkContext = createContext<{ open?: (term: string) => void; current?: string }>({})
+
+/** Text where the first use of each glossary term is a link. Give `card` for text printed on a card. */
+export function AutoLinked({ children, card }: { children: string; card?: string }) {
+  const { open, current } = useContext(LinkContext)
+  if (!open) return <RulesText>{children}</RulesText>
+  return linkTerms(children, current ? [current] : [], card ? cardNoise(card) : undefined).map((piece, i) =>
+    typeof piece === 'string' ? <RulesText key={i}>{piece}</RulesText> : <button key={i} type="button" className="term-link" aria-haspopup="dialog" onClick={() => open(piece.term)}>{piece.words}</button>,
+  )
+}
+
 export function CardBody({ name }: { name: string }) {
   const card = cards[name]!
   return (
@@ -49,10 +63,10 @@ export function CardBody({ name }: { name: string }) {
       <CardImage name={name} />
       <div>
         <p className="card-type">
-          {card.type}
+          <AutoLinked>{card.type}</AutoLinked>
           {card.pt && `, ${card.pt}`} {card.cost && <RulesText>{card.cost}</RulesText>}
         </p>
-        <p><RulesText>{card.text}</RulesText></p>
+        <p><AutoLinked card={name}>{card.text}</AutoLinked></p>
       </div>
     </div>
   )
