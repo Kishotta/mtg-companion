@@ -1,0 +1,14 @@
+{
+  "name": "MTG Companion",
+  "short_name": "MTG",
+  "description": "Turn guide, life counter and keyword glossary for two-player Commander.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17201d",
+  "theme_color": "#17201d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
